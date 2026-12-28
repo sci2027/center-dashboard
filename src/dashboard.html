@@ -124,7 +124,7 @@ const B=[['online','온라인 시스템 관리',['count','fix','up']],['develop'
 const Q={c:'내용',t:'강사',h:'시간',p:'장소',d:'자료'},QL={c:'교육내용',t:'강사의 전문성',h:'교육시간',p:'교육장소',d:'교육자료'},GS=['m','f','u'],QK=Object.keys(Q),LV=[[5,'매우만족'],[4,'만족'],[3,'보통'],[2,'불만족'],[1,'매우불만족']],SEX={m:'남자',f:'여자'},GN={...SEX,u:'성별 모름'};
 // 참여 인원을 기록하지 않는 사업(monthly): 대시보드에서 월별 표로 따로 보인다. LASTK=더하지 않고 가장 최근 날짜의 값을 쓰는 항목
 const BASEK=Object.keys(F);
-Object.assign(F,{made:'제작수량',orgs:'제공기관수',classes:'제공기관반수',uses:'이용실적',kids:'이용아동수',hours:'이용시간',cOn:'대면 컨설팅 횟수',cOff:'비대면 컨설팅 횟수',cPl:'컨설팅 개소수',visits:'현장 모니터링 지원 횟수',v_new:'방문대여 신규회원수',v_users:'방문대여 이용자수',v_loans:'방문대여 대여건수',p_users:'택배대여 이용자수',p_loans:'택배대여 대여건수',out:'배포수량'});
+Object.assign(F,{made:'제작수량',orgs:'제공기관수',classes:'제공기관반수',uses:'이용건수',kids:'이용아동수',hours:'이용시간',cOn:'대면 컨설팅 횟수',cOff:'비대면 컨설팅 횟수',cPl:'컨설팅 개소수',visits:'현장 모니터링 지원 횟수',v_new:'방문대여 신규회원수',v_users:'방문대여 이용자수',v_loans:'방문대여 대여건수',p_users:'택배대여 이용자수',p_loans:'택배대여 대여건수',out:'배포수량'});
 Object.assign(U,{made:'개',orgs:'개소',classes:'개 반',uses:'건',kids:'명',hours:'시간',cOn:'회',cOff:'회',cPl:'개소',visits:'회',v_new:'명',v_users:'명',v_loans:'건',p_users:'명',p_loans:'건',out:'개'});
 // 시간제보육 입력 칸의 줄 배치. 필요한 칸만 채우고 빈 칸은 0으로 저장한다
 const HROWS=[['orgs','classes'],['uses','kids','hours'],['cOn','cOff','cPl'],['visits']];
