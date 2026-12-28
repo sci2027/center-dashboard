@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>사업 실적 대시보드</title>
+<meta name="claude:search" content="센터의 18개 사업 실적을 입력하고 집계하는 대시보드 앱입니다. 사업을 고르면 필요한 칸만 나오고, 횟수·가족수·인원(아빠, 엄마, 남아, 여아, 조부, 조모)·수혜자를 월별, 분기별, 사업별, 주제별로 볼 수 있습니다. 교육마다 남녀별 설문 응답 명수(내용, 강사, 시간, 장소, 자료)를 표에 입력해 만족도 %와 결과보고서용 건수 표를 봅니다. 기록 검색과 수정, 연간 목표 달성률, CSV 저장을 지원합니다. 노란 머리띠와 막대 차트로 된 화면입니다. program performance tracker, KPI dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1733);--ink:light-dark(#1f1a3d,#f4f1ff);--soft:light-dark(#5d5878,#b9b3d6);--line:light-dark(#dedbe8,#3a3460);--band:light-dark(#ffd84d,#2d2659);--field:light-dark(#fff,#241f44);--tint:light-dark(#f4f2fb,#262046);--c1:light-dark(#4a45c4,#7f7af0);--c2:light-dark(#ec5a3c,#e8664a);--c3:light-dark(#009488,#1f9c98);--l5:light-dark(#4a45c4,#8f8af5);--l4:light-dark(#a5a2e8,#5b56b5);--l3:light-dark(#cbc8d4,#5c5775);--l2:light-dark(#f2a48f,#a34a35);--l1:light-dark(#cf3f1e,#f07a5e);--c4:light-dark(#b8860b,#b98a1c);--blue:light-dark(#1450d2,#8ab4ff);--c5:light-dark(#c2408f,#d65aa5);--btn:light-dark(#1f1a3d,#ffd84d);--btnink:light-dark(#fff,#1f1a3d);--bad:light-dark(#b3261e,#ffaea4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:var(--band);padding-block:18px 0}
+h1,h2,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:24px}h2{font-size:24px;margin-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.go{background:var(--btn);color:var(--btnink);border-color:transparent;font-weight:700;padding-inline:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{display:flex;gap:4px;margin-top:18px}
+nav a{padding:11px 16px;border-radius:12px 12px 0 0;color:inherit;text-decoration:none;font-weight:500;white-space:nowrap}
+nav a[aria-current]{background:var(--bg);font-weight:700}
+main{padding-block:28px 64px}
+.find{font-size:clamp(26px,4vw,40px);max-width:24em;margin-bottom:20px}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin-bottom:28px}
+.figs .big{font-size:clamp(30px,4.4vw,48px)}.figs small{display:block;font-size:14px;color:var(--soft)}
+small,.note{font-size:14px;color:var(--soft)}.note{margin:8px 0}
+.split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:40px;margin-top:40px;align-items:start}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(2px,1vw,12px);height:290px;margin-top:16px;border-bottom:1px solid var(--line)}
+.months button{border:0;background:none;padding:0;border-radius:6px 6px 0 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.months button:hover{background:var(--tint)}.months .off .st{opacity:.28}
+.st{width:min(100%,38px);display:flex;flex-direction:column;gap:2px;justify-content:flex-end}
+.st i{display:block;min-height:2px}.st i:first-child{border-radius:4px 4px 0 0}
+.cumt .name{white-space:nowrap!important;min-width:3.4em}.months b{white-space:nowrap;font-size:13px;font-weight:700}
+.axis{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(2px,1vw,12px);text-align:center;font-size:13px;color:var(--soft);padding-top:4px}
+.axis em{font-style:normal}.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:8px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+.biz{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px 8px}
+.biz:hover{background:var(--tint)}.biz[aria-pressed=true]{background:var(--tint);font-weight:700}
+.biz .bar i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--c1)}.biz .v{text-align:right;font-variant-numeric:tabular-nums}
+.panel{background:var(--tint);border-radius:16px;padding:22px}
+dl{margin:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}dt{color:var(--soft)}dd{margin:0;font-weight:700}
+.panel h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:22px 0 4px;font-size:17px}.panel h3 span{color:var(--c1)}.who{display:grid;grid-template-columns:3em minmax(0,1fr) 5em;gap:12px;align-items:center;padding:5px 0}.who b{text-align:right}.who i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--c1)}.item{display:grid;grid-template-columns:4em minmax(0,1fr) 11em;gap:14px;align-items:center;padding:9px 0}.item b{font-size:20px}.stk{display:flex;gap:2px;height:26px}.stk i{display:block;border-radius:2px;min-width:2px}
+.rate{display:grid;grid-template-columns:4em minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}.lvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.lvs button{padding-inline:4px}.lvs button[aria-pressed=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+@media(max-width:600px){.item{grid-template-columns:3em minmax(0,1fr)}.item>:last-child{grid-column:2}}
+.rep{min-width:560px;font-size:15px}.rep th,.rep td{border:1px solid var(--soft);text-align:center;color:var(--ink);line-height:1.35}.rep th{font-weight:500}
+.cg{display:grid;grid-template-columns:7em repeat(5,minmax(0,1fr)) 3em;gap:6px;align-items:center;margin-bottom:8px}.cg input{width:100%;text-align:center;padding-inline:4px;font-size:18px;font-weight:700}.cg input::placeholder{font-weight:400;opacity:.5}.cg output{text-align:right;font-weight:700}.ch{font-size:13px;color:var(--soft);text-align:center;line-height:1.25;align-items:end}.ch span:last-child{text-align:right}.sx .name{background:none}.sx td,.sx th{padding:8px 4px}
+@media(max-width:600px){.cg{grid-template-columns:repeat(5,minmax(0,1fr)) 2.4em}.cg>b,.ch>span:first-child{grid-column:1/-1}.ch>span:first-child{display:none}}
+.gh{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-top:8px}.gh span{font-size:14px;color:var(--soft)}
+.cumt th[colspan]{text-align:center}
+.pv{display:grid;grid-template-columns:minmax(0,14em) 8em 8em;gap:8px 14px;align-items:center;margin-bottom:8px}.pv input{width:100%}.pvh span{color:var(--soft);font-size:14px}
+@media(max-width:600px){.pv{grid-template-columns:minmax(0,1fr) 5.5em 5.5em;gap:8px}}
+.sub{padding-left:18px}.sub details{margin-top:6px}.mt td:last-child,.mt th:last-child{background:var(--tint)}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}.prog i{display:block;height:100%;background:var(--c1)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--soft);font-weight:500}.name{text-align:left;position:sticky;left:0;background:var(--bg)}
+details{margin-top:20px}.split+details{margin-top:36px}summary{cursor:pointer;font-weight:700;padding-block:10px}
+form{max-width:760px}label,.lab{display:block;font-weight:500;font-size:15px}label input,label select{display:block;width:100%;margin-top:4px;font-weight:400}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}.wide{grid-column:1/-1}
+.nums input{font-size:22px;font-weight:700}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:6px 0 24px}.pick button{text-align:left}.pick button[aria-pressed=true]{background:var(--btn);color:var(--btnink);font-weight:700}
+.err{color:var(--bad);font-weight:500}
+.rec{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:6px 16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.msg{background:var(--tint);padding:14px 18px;border-radius:12px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+#toast{position:fixed;width:max-content;bottom:20px;left:50%;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 18px;border-radius:12px;display:flex;gap:14px;align-items:center;max-width:92vw;z-index:9}#toast button{flex:none;background:none;color:inherit;border-color:currentColor}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:8px;font-size:14px;z-index:8;white-space:pre-line}
+@media(max-width:800px){.figs{grid-template-columns:repeat(3,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr);gap:28px}}
+@media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{padding:11px 8px;font-size:15px}nav{margin-inline:-8px}.rate{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}.lvs button{padding-inline:2px;font-size:14px}.months{height:220px}.axis em{display:none}.biz{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 4em;gap:8px;font-size:15px}.rec{grid-template-columns:minmax(0,1fr) auto}.rec time{grid-column:1/-1}.name{max-width:36vw;white-space:normal}}
+@media(max-width:600px){.scroll table:not(.cumt):not(.sx) .name{min-width:8.5em;word-break:keep-all}}
+dl .key1 dt,dl .key1 dd{color:var(--blue);font-weight:700}
+dl .det{padding-left:16px}dl .det dd{font-weight:500}tr.det .name{padding-left:26px;color:var(--soft)}
+.ca tr.c1 td:not(.name){border-bottom:0}.ca .sum{background:var(--tint)}.ca td.sum{font-weight:700}.ca td:nth-last-child(14){color:var(--soft)}.ca .name{vertical-align:middle}.ca .cs td{font-weight:700}.ca .tot td{font-weight:700}.ca .c1 td:not(.name){padding-block:5px}
+.hm{margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm select{width:100%;min-width:0}
+</style></head><body>
+<header><div class="in"><div class="top"><h1>사업 실적 대시보드</h1>
+<div class="row"><button id="yprev" aria-label="이전 해">‹</button><b id="ylab" class="big" style="font-size:22px"></b><button id="ynext" aria-label="다음 해">›</button><select id="period" aria-label="기간"></select></div></div>
+<nav><a href="#dashboard">대시보드</a><a href="#entry">실적 입력</a><a href="#survey">만족도</a><a href="#records">기록</a><a href="#goals">목표·입력자</a></nav></div></header>
+<main class="in"><div id="msg"></div>
+<section id="v-dashboard"></section>
+<section id="v-entry" hidden><h2 id="ftitle">실적 입력</h2>
+<form id="form" novalidate><span class="lab">사업</span><div class="pick" id="f-biz"></div>
+<div id="frest"><div class="g3"><label>날짜<input type="date" id="f-date" min="2000-01-01" max="2100-12-31"></label><div id="f-timebox"><span class="lab">시작 시간 (선택)</span><div class="hm"><select id="f-hh" aria-label="시작 시간, 시"></select><select id="f-mi" aria-label="시작 시간, 분"></select></div></div><div id="f-whobox"></div><div id="f-typebox" class="wide"></div><div id="f-topicbox" class="wide"></div></div>
+<div class="g3" id="f-itembox" hidden><label class="wide">홍보물명<input id="f-item" maxlength="60" list="f-items" autocomplete="off"><datalist id="f-items"></datalist></label></div>
+<div class="g3 nums" id="f-nums"></div><div class="g3"><label class="wide">비고 (선택)<input id="f-note" maxlength="200" placeholder="이용자 이름이나 연락처는 적지 마세요"></label></div>
+<p class="err" id="ferr" role="alert"></p><div class="row"><button class="go" id="fsave">저장</button><button type="button" id="fcancel" hidden>수정 취소</button></div></div>
+<p class="note" id="fhint">사업을 고르면 그 사업에 필요한 칸만 나옵니다.</p></form></section>
+<section id="v-survey" hidden></section>
+<section id="v-records" hidden><h2>기록</h2><div class="row"><input id="q" type="search" placeholder="사업, 입력자, 비고 검색" aria-label="검색"><select id="rbiz" aria-label="사업"></select><button id="csv">CSV로 저장</button></div><div id="rlist"></div></section>
+<section id="v-goals" hidden><h2>입력자</h2><form id="pform"><div class="g3" id="pbox"></div><button class="go">입력자 저장</button></form>
+<h2 style="margin-top:44px" id="gtitle"></h2><p class="note">목표가 없는 사업은 비워 두세요.</p><form id="gform"><div class="g3" id="gbox"></div><button class="go">목표 저장</button></form>
+<h2 style="margin-top:44px" id="vtitle"></h2><p class="note">사업별 전체 집계표의 비고 칸에 나옵니다. 1년 전체 횟수와 인원수를 쓰세요. 비워 두면 이 앱에 입력된 전년도 기록을 더해서 보여 줍니다.</p><form id="vform"><div id="vbox"></div><button class="go">전년도 실적 저장</button></form></section>
+</main><div id="toast" role="status" hidden></div><div id="tip" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),n0=n=>Number(n||0).toLocaleString('ko-KR');
+const WHO={dad:'아빠',mom:'엄마',boy:'남아',girl:'여아',gpa:'조부',gma:'조모'},W=Object.keys(WHO),BW=W.map(k=>'b_'+k),ST=['teach','gu','dev','si'];
+const F={count:'횟수',fix:'유지보수',up:'기능개선',groups:'모임수',families:'가족수',...WHO,teach:'강사진',gu:'구센터',dev:'개발진',si:'시센터',...Object.fromEntries(W.map(k=>['b_'+k,'수혜자 '+WHO[k]]))};
+const U={count:'회',fix:'회',up:'회',groups:'개',families:'가족'},unit=k=>U[k]||'명';
+const T=['대면','비대면','자체프로그램','놀자'];
+// 인천형 프로그램 운영의 주제 → 묶음 → 하위목록
+const TOPICS={'부모교육':[['',['仁아놀자Ⅰ','仁아놀자Ⅱ','仁아존자','부모자람Ⅰ','부모자람Ⅱ','부모자람Ⅲ','부모자람Ⅳ']]],'부모자녀체험':[['안똑이 안전시리즈',['1. 스마트폰안전','2. 약물안전','3. 환경보호','4. 식품안전']],['안똑이 놀이시리즈',['1. 전래놀이','2. 조물조물','3. 뚝딱뚝딱','4. 룰루랄라','5. 으랏차차','6. 요리쿡쿡','7. 상상쑥쑥']]]};
+// 부모교육은 어른만 참여하므로 남아·여아를 기록하지 않는다
+// 온라인 시스템 관리: 두 칸을 입력하고 횟수는 그 합으로 저장한다
+const SPLIT={online:['fix','up']},splitSum=(b,v)=>SPLIT[b.id]?SPLIT[b.id].reduce((s,k)=>s+(v[k]||0),0):0,hasP=b=>b.fields.some(k=>W.includes(k)||ST.includes(k)||k==='v_users');
+// 공통부모교육 주제. 부모자녀체험은 하위항목이 없다
+const PTOPICS={'부모교육':[['',['부모의 긍정적 자아존중감','자녀와 대화법','가족에 대한 인식과 협력','이웃에 대한 인식과 공동체 생활','자녀권리존중','안전하고 건강한 우리 집(가정 내 양육환경 점검)','아동학대예방','포괄적양육정보안내','영유아 기질 이해(영유아 발달 이해)','양육태도 바로보기(부모 양육태도 점검)','양육스트레스관리']]],'부모자녀체험':[]};
+const NOKID=['부모교육'],fieldsOf=(b,t)=>b.kinds?b.kinds[t]||[]:b.topics&&NOKID.includes(t)?b.fields.filter(k=>k!=='boy'&&k!=='girl'):b.fields;
+// 놀이시리즈마다 있는 하위 주제 5개. 기록의 det에 저장한다
+const DETS=Object.fromEntries(Object.entries({
+ '1. 전래놀이':['안똑이와 함께 탈춤을','던져라 윷','고!고!고!','딱지치기','풍악을 울려라'],
+ '2. 조물조물':['미끌미끌 미역','살살솔솔 인절미','보슬보슬 밀가루','톡톡톡 바질씨드','말랑말랑 플레이콘'],
+ '3. 뚝딱뚝딱':['천체망원경 과학자','멋진 집 건축가','씽씽바람 발명가','패션디자이너','꽃바구니 플로리스트'],
+ '4. 룰루랄라':['요술쟁이 물','악기놀이','우리가족 사랑노래','빵빵 자동차','우리동네'],
+ '5. 으랏차차':['바람놀이','공놀이','길놀이','물놀이','운동회놀이'],
+ '6. 요리쿡쿡':['빌딩카나페','꽃밭케이크','뻥튀기','과일꼬치 화분','칙칙폭폭 미니김밥'],
+ '7. 상상쑥쑥':['콩나물 대장','용궁빙수','비밀 응급실','헨리의 산책','밀가루 세상']}).map(([k,l])=>['안똑이 놀이시리즈 '+k,l])),detsOf=u=>DETS[u]||[],subTxt=r=>r.sub+(r.det?', '+r.det:'');
+const full=(g,x)=>g?g+' '+x:x,subs=(b,t)=>(b.topics?.[t]||[]).flatMap(([g,l])=>l.map(x=>full(g,x)));
+const P=['count',...W],G=['count','families',...W];
+const B=[['online','온라인 시스템 관리',['count','fix','up']],['develop','인천형 프로그램 개발',['count',...ST]],['operate','인천형 프로그램 운영',P,T.slice(0,3),TOPICS],['cooking','온가족 홈쿠킹',G],['cafe','달빛가족카페',G],['photo','우리가족생생육아사진',P],['nutrition','우리가족영양클래스',P],['forest','자연이숨쉬는 숲놀이',G],['farm','우리가족주말농장체험',G],['market','플리마켓',G],['together','함께자람',['count','groups','families',...W]],['coaching','온가족성장코칭',['count','dad','mom','gpa','gma',...BW]],['parent','공통부모교육',P,['대면','비대면','놀자'],PTOPICS]].map(([id,name,fields,types=[],topics=null])=>({id,name,fields,types,topics}));
+// 만족도: 성별과 5점 척도 4항목. % = 평균 점수 ÷ 5 × 100
+const Q={c:'내용',t:'강사',h:'시간',p:'장소',d:'자료'},QL={c:'교육내용',t:'강사의 전문성',h:'교육시간',p:'교육장소',d:'교육자료'},GS=['m','f','u'],QK=Object.keys(Q),LV=[[5,'매우만족'],[4,'만족'],[3,'보통'],[2,'불만족'],[1,'매우불만족']],SEX={m:'남자',f:'여자'},GN={...SEX,u:'성별 모름'};
+// 참여 인원을 기록하지 않는 사업(monthly): 대시보드에서 월별 표로 따로 보인다. LASTK=더하지 않고 가장 최근 날짜의 값을 쓰는 항목
+const BASEK=Object.keys(F);
+Object.assign(F,{made:'제작수량',orgs:'제공기관 수',classes:'제공기관반 수',cOn:'대면 컨설팅 횟수',cOff:'비대면 컨설팅 횟수',v_new:'방문대여 신규회원수',v_users:'방문대여 이용자수',v_loans:'방문대여 대여건수',p_users:'택배대여 이용자수',p_loans:'택배대여 대여건수',out:'배포수량'});
+Object.assign(U,{made:'개',orgs:'개소',classes:'개 반',cOn:'회',cOff:'회',v_new:'명',v_users:'명',v_loans:'건',p_users:'명',p_loans:'건',out:'개'});
+const LASTK=['orgs','classes'],KINDS={'방문대여':['v_new','v_users','v_loans'],'택배대여':['p_users','p_loans'],'홍보물':['out']},short=k=>F[k].replace(/^(수혜자|방문대여|택배대여) /,'');
+const MB=[['promohome','가정양육 홍보사업',['made'],null,true],['promocenter','센터운영 홍보사업',['made'],null,true],['hourly','시간제보육사업',['orgs','classes','cOn','cOff']],['dodamg','도담(경인교대역점)',Object.values(KINDS).flat(),KINDS],['dodama','도담(예술회관역점)',Object.values(KINDS).flat(),KINDS]].map(([id,name,fields,kinds=null,item=false])=>({id,name,fields,kinds,item,types:[],topics:null,monthly:true}));
+const ALL=[...B,...MB],hasItem=(b,kind)=>!!b.item||(!!b.kinds&&kind==='홍보물');
+const byId=Object.fromEntries(ALL.map(b=>[b.id,b]));
+const today=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const PER=[['1-12','1년 전체'],['1-3','1분기'],['4-6','2분기'],['7-9','3분기'],['10-12','4분기'],['1-6','상반기'],['7-12','하반기'],...Array.from({length:12},(_,i)=>[`${i+1}-${i+1}`,`${i+1}월`]),...Array.from({length:10},(_,i)=>[`1-${i+2}-c`,`1~${i+2}월 누적`])];
+let db=null,year=+today().slice(0,4),recs=[],names=[],goals={},demo=null,state='load',late=false,per='1-12',metric='people',cum=false,sel='',edit=null,unsub=[],dateTouched=false,svs={},demoS={},sv='',S=null,sx='m',dirty={},svErr='',leaving=false,rb='',rs='',raw={},prevRecs=[],prevMan={},demoPrev={};
+const D={biz:'',type:'',topic:'',sub:'',det:'',kind:'',nums:{}};
+const DU=['v_users','p_users'],people=v=>[...W,...ST,...DU].reduce((s,k)=>s+(v[k]||0),0);
+// 참여 인원에 넣는 방식: 도담은 이용자수(DU)를 인원으로 더하고, 인원을 기록하지 않는 사업(REP)은 대표 수량을 제 단위로 보여 주되 인원 합계에는 넣지 않는다
+const REP={promohome:'made',promocenter:'made',hourly:'orgs'},usable=(b,m)=>m==='people'?hasP(b)||!!REP[b.id]:b.fields.includes(m);
+const val=(r,k)=>k==='people'?people(r.v):r.v[k]||0;
+const sum=(a,k)=>a.reduce((s,r)=>s+val(r,k),0),sums=(a,ks)=>ks.reduce((s,k)=>s+sum(a,k),0),list=(a,ks)=>ks.map(k=>`${F[k].replace('수혜자 ','')} ${n0(sum(a,k))}`).join(', ');
+const byNew=(a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.id.localeCompare(a.id);
+const mon=r=>+r.date.slice(5,7);
+const rows=()=>demo||recs;
+// 전년도 1년 실적: 직접 쓴 값이 있으면 그 값, 없으면 앱에 있는 전년도 기록의 합
+function prevAuto(b){const x=prevRecs.filter(r=>r.biz===b.id);return x.length?{c:b.monthly?undefined:sum(x,'count'),p:sum(x,'people')}:{}}
+function prevOf(b){if(demo)return demoPrev[b.id]||{};const m=prevMan[b.id]||{},a=prevAuto(b),pick=k=>Number.isFinite(m[k])?m[k]:a[k];return{c:pick('c'),p:hasP(b)?pick('p'):undefined}}
+const prevTxt=o=>[o.c!==undefined?n0(o.c)+'회':'',o.p!==undefined?n0(o.p)+'명':''].filter(Boolean).join(', ')||'–';
+const canSv=b=>b.fields.includes('dad'),sheets=r=>canSv(byId[r.biz])?(demo?demoS:svs)[r.id]||[]:[];
+// 저장: counts[성별][항목] = [매우만족…매우불만족] 명수. 처음 버전의 rows(설문지 한 장씩)도 계속 읽는다
+const blankC=()=>Object.fromEntries(GS.map(g=>[g,Object.fromEntries(QK.map(k=>[k,[0,0,0,0,0]]))])),cn=n=>Math.min(9999,Math.max(0,Math.floor(Number(n)||0)));
+function toCounts(d){const o=blankC();if(d?.counts&&typeof d.counts==='object'){for(const g of GS)for(const k of QK)for(let i=0;i<5;i++)o[g][k][i]=cn(d.counts[g]?.[k]?.[i])}
+ else for(const x of Object.values(d?.rows&&typeof d.rows==='object'?d.rows:{}))if(x&&typeof x==='object')for(const k of QK)if([1,2,3,4,5].includes(x[k]))o[x.g==='m'||x.g==='f'?x.g:'u'][k][5-x[k]]++;return o}
+const tot5=a=>a.reduce((x,y)=>x+(+y||0),0);
+// 집계 함수가 쓰도록 명수를 응답 목록으로 펼친다. 항목끼리의 짝은 의미가 없다
+function expand(c){return GS.flatMap(g=>{const v=QK.map(k=>c[g][k].flatMap((n,i)=>Array(cn(n)).fill(5-i))),N=Math.max(...v.map(a=>a.length));return Array.from({length:N},(_,i)=>({g:g==='u'?'':g,...Object.fromEntries(QK.map((k,j)=>[k,v[j][i]||0]))}))})}
+// 응답률 = 응답자 ÷ 신청자. 신청자는 실적 입력의 인원수에서 성별로 더한다(남아·여아 제외). list: [{l:응답 목록, a:{m,f}}]
+const MW={m:['dad','gpa'],f:['mom','gma']},apOf=r=>({m:tot5(MW.m.map(k=>r.v[k])),f:tot5(MW.f.map(k=>r.v[k]))});
+function rates(list){const o={};for(const g of['m','f','all']){let a=0,n=0;for(const x of list){const c=k=>x.l.filter(y=>y.g===k).length,A={m:cn(x.a.m),f:cn(x.a.f)};if(g==='all'){if((!A.m&&c('m'))||(!A.f&&c('f'))||!(A.m+A.f))continue;a+=A.m+A.f;n+=c('m')+c('f')}else if(A[g]){a+=A[g];n+=c(g)}}o[g]={a,n,t:a?(n/a*100).toFixed(1)+'%':'–'}}return o}
+const used=l=>QK.filter(k=>k!=='d'||l.some(x=>x.d));
+function stat(l,ks=QK){let n=0,t=0,ok=0;for(const x of l)for(const k of ks)if(x[k]){n++;t+=x[k];if(x[k]>3)ok++}return{n,pct:n?t/n*20:0,avg:n?t/n:0,ok:n?ok/n*100:0}}
+const pc=(l,ks)=>{const x=stat(l,ks);return x.n?x.pct.toFixed(1)+'%':'–'};
+const inPer=r=>{const[a,b]=per.split('-').map(Number);return mon(r)>=a&&mon(r)<=b};
+function norm(id,d){const b=byId[d?.biz];if(!b||!/^\d{4}-\d\d-\d\d$/.test(d.date))return null;const kind=b.kinds&&b.kinds[d.kind]?d.kind:'';if(b.kinds&&!kind)return null;const v={},fs=fieldsOf(b,b.kinds?kind:d.topic);for(const k of b.fields){const n=Math.max(0,Math.floor(Number(d.v?.[k])||0));if(n||fs.includes(k))v[k]=n}if(splitSum(b,v))v.count=splitSum(b,v);const topic=b.topics&&b.topics[d.topic]?d.topic:'',sub=topic&&subs(b,topic).includes(d.sub)?d.sub:'',det=detsOf(sub).includes(d.det)?d.det:'';return{id,time:/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)?d.time:'',topic,sub,det,kind,item:hasItem(b,kind)?String(d.item??''):'',biz:b.id,date:d.date,who:String(d.who??''),type:b.types.includes(d.type)?d.type:'',note:String(d.note??''),v}}
+function put(el,html){if(el._h===html)return;const k=document.activeElement?.dataset?.k,had=el.contains(document.activeElement);el._h=html;el.innerHTML=html;if(had&&k)el.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus()}
+let tt;function toast(t,undo,more){clearTimeout(tt);const el=$('toast');el.textContent=t;if(undo){const b=document.createElement('button');b.textContent='되돌리기';b.onclick=()=>{el.hidden=true;undo()};el.append(b)}if(more){const b=document.createElement('button');b.textContent=more[0];b.onclick=()=>{el.hidden=true;more[1]()};el.append(b)}el.hidden=false;tt=setTimeout(()=>el.hidden=true,undo?9000:4000)}
+const why=e=>e?.code==='invalid_argument'?'이 계정은 보기만 할 수 있습니다. 앱 주인에게 편집자 권한을 요청하세요.':e?.code==='quota_exceeded'?'저장 공간이 가득 찼습니다.':'저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+const path=y=>`years/${y}/records`,spath=(y,id)=>`years/${y}/surveys/${id}`,hasDirty=()=>Object.values(dirty).some(Boolean),warnDirty=()=>toast('저장하지 않은 만족도 숫자가 있습니다.',null,['돌아가기',()=>{location.hash='survey'}]);
+
+function sample(){let s=7;const R=n=>(s=(s*16807)%2147483647)%n,o=[];for(let m=1;m<=12;m++)for(const b of B){if(R(10)<3)continue;const v={};for(const k of b.fields)v[k]=k==='count'?1+R(3):k==='groups'?2+R(4):k==='families'?8+R(12):/mom|boy|girl/.test(k)?4+R(9):/dad/.test(k)?2+R(7):/gpa|gma/.test(k)?R(3):1+R(5);const topic=b.topics?Object.keys(b.topics)[R(2)]:'',sl=subs(b,topic);for(const k of b.fields)if(!fieldsOf(b,topic).includes(k))delete v[k];if(SPLIT[b.id])v.count=splitSum(b,v);const sb=sl[R(sl.length||1)]||'',dl=detsOf(sb);o.push({id:'s'+o.length,det:dl[(m+o.length)%5]||'',biz:b.id,date:`${year}-${String(m).padStart(2,'0')}-${String(1+R(28)).padStart(2,'0')}`,who:'입력자'+(1+R(3)),type:b.types[R(b.types.length||1)]||'',topic,sub:sb,note:'',v})}for(let m=1;m<=12;m++)for(const b of MB){const add=(kind,item)=>{const v={};for(const k of fieldsOf(b,kind))v[k]=k==='orgs'?12+(m>6):k==='classes'?18+(m>6?2:0):k[0]==='c'?1+R(4):/made|out/.test(k)?100*(1+R(5)):10+R(60);o.push({id:'m'+o.length,biz:b.id,date:`${year}-${String(m).padStart(2,'0')}-01`,who:'입력자1',type:'',topic:'',sub:'',kind:kind||'',item:item||'',note:'',v})};if(b.item){if(m%3===1)add('',['안내 리플릿','홍보 물티슈'][R(2)])}else if(b.kinds){add('방문대여');add('택배대여');if(m%4===2)add('홍보물','이용 안내문')}else add('')}
+ demoPrev=Object.fromEntries(B.map(b=>[b.id,{c:8+R(20),...(hasP(b)?{p:120+R(200)}:{})}]));demoS={};for(const r of o)if(canSv(byId[r.biz])){const A=apOf(r);demoS[r.id]=['m','f'].flatMap(g=>Array.from({length:Math.ceil(A[g]*(6+R(4))/10)},(_,i)=>{const x={g};for(const k of QK){const z=R(100);x[k]=z<(k==='h'?38:55)?5:z<85?4:z<95?3:z<99?2:1}return x}))}return o}
+
+function drawMsg(){let h='';
+ if(demo)h='<div class="msg"><span>예시 숫자입니다. 실제 실적이 아니며 저장되지 않습니다.</span><button data-a="undemo">예시 끄기</button></div>';
+ else if(state==='off')h='<div class="msg">저장소에 연결할 수 없습니다. claude.ai에 로그인한 상태에서 이 앱을 열었는지 확인하세요.</div>';
+ else if(late)h='<div class="msg">연결이 늦어지고 있습니다. 보이는 숫자가 최신이 아닐 수 있습니다.</div>';
+ put($('msg'),h)}
+
+// 홍보·시간제보육·도담 표: 월별 값과 고른 기간의 합계. 누적을 켜면 달마다 1월부터 더한 값
+const agg=(x,k)=>{if(!x.length)return null;if(!LASTK.includes(k))return sum(x,k);const d=x.map(r=>r.date).sort().pop();return sum(x.filter(r=>r.date===d),k)},aggs=(x,ks)=>ks.reduce((s,k)=>s+(agg(x,k)||0),0);
+// 접는 칸: 다시 그려도 펼친 상태를 유지한다
+const fold=(id,t)=>`<details data-d="${id}"${document.querySelector(`[data-d="${id}"]`)?.open?' open':''}><summary data-k="d${id}">${t}</summary>`;
+function monthly(mrec,last){const bs=MB.filter(b=>mrec.some(r=>r.biz===b.id));if(!bs.length)return'';
+ const dd=bs.filter(b=>b.kinds),ts=dd.length?[...bs,{...dd[0],id:'dodamsum',name:'도담 합계 (경인교대역점 + 예술회관역점)',of:MB.filter(b=>b.kinds).map(b=>b.id)}]:bs;
+ const f=n=>n===null?'–':n0(n);
+ return`${fold('monthly',`홍보·시간제보육·도담 ${cum?'누적':'월별'} 실적표`)}<div class="sub">${ts.map(b=>{const x=mrec.filter(r=>(b.of||[b.id]).includes(r.biz)),lines=(b.kinds?Object.entries(b.kinds):[['',b.fields]]).flatMap(([kd,ks])=>{const y=x.filter(r=>!kd||r.kind===kd);if(kd&&!y.length)return[];
+   if(!hasItem(b,kd))return ks.map(k=>({t:F[k],k,x:y}));const names=[...new Set(y.map(r=>r.item))];return[...names.map(n=>({t:n,k:ks[0],x:y.filter(r=>r.item===n)})),...(names.length>1?[{t:kd?'홍보물 배포 합계':'제작수량 합계',k:ks[0],x:y,b:1}]:[])]});
+  return`${fold('m-'+b.id,esc(b.name))}<div class="scroll"><table class="mt"><thead><tr><th class="name">항목</th>${Array.from({length:12},(_,i)=>`<th>${i+1}월</th>`).join('')}<th>총계</th></tr></thead><tbody>${lines.map(l=>`<tr${l.b?' style="font-weight:700"':''}><td class="name">${esc(l.t)}</td>${Array.from({length:12},(_,i)=>`<td>${f(cum&&!LASTK.includes(l.k)?i<last?agg(l.x.filter(r=>mon(r)<=i+1),l.k):null:agg(l.x.filter(r=>mon(r)===i+1),l.k))}</td>`).join('')}<td><b>${f(agg(b.id==='hourly'?l.x.filter(inPer):l.x,l.k))}</b></td></tr>`).join('')}</tbody></table></div></details>`}).join('')}${bs.some(b=>b.id!=='hourly')?`<p class="note">홍보사업과 도담의 총계는 위에서 고른 기간과 관계없이 ${year}년 전체를 더한 값입니다.</p>`:''}${bs.some(b=>b.id==='hourly')?'<p class="note">시간제보육사업의 총계는 위에서 고른 기간의 값입니다. 제공기관 수와 제공기관반 수는 더하지 않고, 그 달이나 고른 기간에서 가장 최근 날짜에 입력한 수를 보여 줍니다.</p>':''}</div></details>`}
+// 사업별 월별 실적표: NOMON과 홍보·시간제보육·도담은 뺀다. 고른 기간과 관계없이 12달과 총계를 보여 준다
+const NOMON=['online','develop','photo','together'];
+function monAll(all,last){const bs=B.filter(b=>!NOMON.includes(b.id)),has=new Set(bs.map(b=>b.id)),KS=[['횟수','count'],['아빠','dad'],['엄마','mom'],['남아','boy'],['여아','girl'],['인원 합계','people']],two=(n,x,c='',b=null)=>KS.map(([t,k],j)=>`<tr class="${j<KS.length-1?'c1':'cs'}${c}">${j?'':`<td class="name" rowspan="${KS.length}">${n}</td>`}<td>${t}</td>${Array.from({length:12},(_,i)=>`<td>${i<last&&(!b||k==='people'||b.fields.includes(k))?n0(sum(x.filter(r=>mon(r)===i+1),k)):'–'}</td>`).join('')}<td class="sum">${!b||k==='people'||b.fields.includes(k)?n0(sum(x,k)):'–'}</td></tr>`).join('');
+ return`${fold('monall','교육·체험·행사 누적 실적표')}<div class="scroll"><table class="ca"><thead><tr><th class="name">사업</th><th>구분</th>${Array.from({length:12},(_,i)=>`<th>${i+1}월</th>`).join('')}<th class="sum">총계</th></tr></thead><tbody>${bs.map(b=>two(esc(b.name),all.filter(r=>r.biz===b.id),'',b)).join('')}${two('합계',all.filter(r=>has.has(r.biz)),' tot')}</tbody></table></div><p class="note">${year}년 달마다 그 달의 횟수(회)와 인원(명)이고, 총계는 1월부터 12월까지 더한 값입니다. 위에서 고른 기간과 관계없습니다. 인원 합계에는 조부와 조모도 들어 있고, 수혜자는 넣지 않았습니다.</p></details>`}
+function drawDash(){const el=$('v-dashboard'),all=rows(),mrec=all.filter(r=>byId[r.biz].monthly);
+ if(!all.length){put(el,state==='load'?'<p>실적을 불러오는 중입니다.</p>':`<h2 class="find">${year}년 실적이 아직 없습니다</h2><p>첫 실적을 입력하면 월별 추이와 사업별 합계가 여기에 나타납니다.</p><div class="row"><button class="go" data-a="entry">첫 실적 입력</button><button data-a="demo">예시 숫자로 미리 보기</button></div>`);return}
+ const cur=all.filter(inPer),pn=PER.find(p=>p[0]===per)[1],mine=sel?cur.filter(r=>r.biz===sel):cur;
+ const by=k=>ALL.map(b=>({b,n:sum(cur.filter(r=>r.biz===b.id),k)})),M={people:['참여 인원','명'],count:['횟수','회'],families:['가족수','가족']},[mn,mu]=M[metric];
+ const lab=`${year}년${per==='1-12'?'':' '+pn}`;
+ const title=cur.length?lab:`${lab}에는 실적이 없습니다`;
+ const sc=cur.flatMap(sheets),fig=(k,t,s)=>`<div><span>${t}</span><div class="big">${k}</div><small>${s}</small></div>`;
+ let h=`<h2 class="find">${title}</h2><div class="figs">${fig(n0(sum(cur,'count')),'횟수',`기록 ${n0(cur.filter(r=>!byId[r.biz].monthly).length)}건`)}${fig(n0(sum(cur,'people')),'참여 인원',`${list(cur,W)}, 개발 참여 ${n0(sums(cur,ST))}, 도담 이용자 ${n0(sums(cur,DU))}`)}${fig(n0(sum(cur,'families')),'가족수',`모임 ${n0(sum(cur,'groups'))}개`)}${fig(n0(sums(cur,BW)),'수혜자',list(cur,BW))}${fig(pc(sc),'만족도',`응답 ${n0(sc.length)}명`)}</div>`;
+ const ch=sel?all.filter(r=>r.biz===sel):all;
+ const rep=metric==='people'&&REP[sel],cn1=rep?F[rep]:mn,cu=rep?unit(rep):mu;
+ const parts=rep?[[cn1,'--c1',[rep]]]:metric==='people'?[['부모','--c1',['dad','mom']],['자녀','--c2',['boy','girl']],['조부모','--c3',['gpa','gma']],['개발 참여','--c4',ST],['도담 이용자','--c5',DU]]:[[mn,'--c1',[metric]]];
+ const upTo=(i,ks)=>aggs(ch.filter(r=>mon(r)<=i+1),ks);
+ const mr=Array.from({length:12},(_,i)=>ch.filter(r=>mon(r)===i+1)),ms=mr.map(x=>parts.map(p=>aggs(x,p[2]))),one=ms.map(a=>a.reduce((x,y)=>x+y,0)),
+  last=Math.max(year<+today().slice(0,4)?12:year===+today().slice(0,4)?+today().slice(5,7):0,...all.map(mon));if(cum)for(let i=0;i<12;i++)ms[i]=parts.map(p=>i<last?upTo(i,p[2]):0);
+ const tot=ms.map(a=>a.reduce((x,y)=>x+y,0)),mx=Math.max(...tot),[pa,pb]=per.split('-').map(Number);
+ const used=parts.filter((_,j)=>ms.some(a=>a[j]));
+ h+=`<div class="top"><h2 style="margin:0">${sel?esc(byId[sel].name)+' ':''}${cum?'월 누적':'월별'} ${cn1}</h2><div class="row"><div class="seg">${[['','월별'],['1','누적']].map(([v,t])=>`<button data-a="cum" data-v="${v}" data-k="cum${v}" aria-pressed="${cum===!!v}">${t}</button>`).join('')}</div><div class="seg">${Object.entries(M).map(([k,[t]])=>`<button data-a="metric" data-v="${k}" data-k="m${k}" aria-pressed="${k===metric}">${t}</button>`).join('')}</div></div></div>
+ <div class="months">${ms.map((a,i)=>{const tip=(cum?i<last?`1~${i+1}월 누적 ${cn1} ${n0(tot[i])}${cu}\n${i+1}월 한 달 ${n0(one[i])}${cu}`:`${i+1}월은 아직 실적이 없습니다`:`${i+1}월 ${cn1} ${n0(tot[i])}${cu}`)+(metric==='people'&&!rep?parts.map((p,j)=>a[j]?`\n${p[0]} ${n0(a[j])} (${list(cum?ch.filter(r=>mon(r)<=i+1):mr[i],p[2])})`:'').join(''):'');return`<button data-a="month" data-v="${i+1}" data-k="mo${i}" class="${i+1<pa||i+1>pb?'off':''}" data-tip="${esc(tip)}" aria-label="${esc(tip.replace(/\n/g,', '))}">${mx&&(cum?i===last-1:tot[i]===mx)?`<b>${n0(mx)}</b>`:''}<span class="st" style="height:${mx?tot[i]/mx*88:0}%">${parts.map((p,j)=>a[j]?`<i style="flex:${a[j]} 0 0;background:var(${p[1]})"></i>`:'').reverse().join('')}</span></button>`}).join('')}</div>
+ <div class="axis">${ms.map((_,i)=>`<span>${i+1}<em>월</em></span>`).join('')}</div>${used.length>1?`<div class="key">${used.map(p=>`<span><i style="background:var(${p[1]})"></i>${p[0]}</span>`).join('')}</div>`:''}<p class="note">${cum?'막대를 누르면 1월부터 그 달까지의 누적으로 전체 숫자가 바뀝니다.':'막대를 누르면 그 달만 봅니다.'}</p>`;
+ if(cum){const cs=rep?[[cn1,[rep]]]:[['횟수',['count']],['참여 인원',[...W,...ST,...DU]],['가족수',['families']],['수혜자',BW]].filter(c=>!sel||c[1].some(k=>byId[sel].fields.includes(k)));
+  h+=`<div class="scroll" style="margin-top:16px"><table class="cumt"><thead><tr><th class="name" rowspan="2">월</th>${cs.map(c=>`<th colspan="2">${c[0]}</th>`).join('')}</tr><tr>${cs.map(()=>'<th>한 달</th><th>누적</th>').join('')}</tr></thead><tbody>${mr.map((x,i)=>`<tr><td class="name">${i+1}월</td>${cs.map(c=>i<last?`<td>${n0(aggs(x,c[1]))}</td><td><b>${n0(upTo(i,c[1]))}</b></td>`:'<td>–</td><td>–</td>').join('')}</tr>`).join('')}</tbody></table></div>`}
+ const bs=by(metric),bm=Math.max(1,...bs.map(x=>x.n)),rp=b=>metric==='people'&&REP[b.id]?1:0;
+ h+=`<div class="split"><div><h2>사업별 ${mn}</h2>${bs.filter(x=>usable(x.b,metric)).sort((a,b)=>rp(a.b)-rp(b.b)||b.n-a.n).map(({b,n})=>{const k=rp(b)&&REP[b.id];return`<button class="biz" data-a="sel" data-v="${b.id}" data-k="b${b.id}" aria-pressed="${sel===b.id}"><span>${esc(b.name)}</span>${k?`<span class="bar"><small>${F[k]}</small></span><span class="v">${n0(agg(cur.filter(r=>r.biz===b.id),k)||0)}${unit(k)}</span>`:`<span class="bar"><i style="width:${n/bm*100}%"></i></span><span class="v">${n0(n)}${mu}</span>`}</button>`}).join('')}<p class="note">사업을 누르면 월별 막대와 상세가 그 사업으로 바뀝니다.${metric==='people'?' 도담은 방문대여와 택배대여 이용자수를 더한 값입니다. 홍보사업의 제작수량과 시간제보육사업의 제공기관 수는 사람 수가 아니어서 참여 인원 합계에는 더하지 않습니다.':''}</p></div>`;
+ const item=(k,v,c)=>`<div${c?` class="${c===1?'key1':c}"`:''}><dt>${k}</dt><dd>${v}</dd></div>`,yr=b=>sum(all.filter(r=>r.biz===b),'count');
+ if(sel){const b=byId[sel],g=+goals[sel]||0;h+=`<div class="panel"><div class="top"><h2 style="margin:0">${esc(b.name)}</h2><button data-a="sel" data-v="${sel}">전체 보기</button></div><dl>${b.monthly?'':item('횟수',n0(sum(mine,'count'))+'회',1)}${b.types.map(t=>item('횟수, '+t,n0(sum(mine.filter(r=>r.type===t),'count'))+'회')).join('')}${hasP(b)&&!b.monthly?item('인원 합계',n0(sum(mine,'people'))+'명',1):''}${b.fields.filter(k=>k!=='count').map(k=>item((b.kinds&&!F[k].includes(' ')?'홍보물 ':'')+F[k],n0(agg(mine,k)||0)+unit(k))).join('')}${canSv(b)?item('만족도',pc(mine.flatMap(sheets))+` (응답 ${n0(mine.flatMap(sheets).length)}명)`)+QK.map(k=>item('만족도, '+Q[k],pc(mine.flatMap(sheets),[k]))).join(''):''}</dl>${b.topics?Object.keys(b.topics).map(t=>{const x=mine.filter(r=>r.topic===t);return`<h3>${t}<span>${n0(sum(x,'count'))}회, ${n0(sum(x,'people'))}명</span></h3><dl>${subs(b,t).map(u=>{const y=x.filter(r=>r.sub===u);const c=z=>`${n0(sum(z,'count'))}회, ${n0(sum(z,'people'))}명`;return item(esc(u),c(y))+detsOf(u).map(d=>[d,y.filter(r=>r.det===d)]).filter(e=>e[1].length).map(([d,z])=>item(esc(d),c(z),'det')).join('')}).join('')}</dl>`}).join(''):''}${g?`<p style="margin:14px 0 0">연간 목표 ${n0(g)}회 중 ${n0(yr(sel))}회, ${Math.round(yr(sel)/g*100)}%</p><div class="prog"><i style="width:${Math.min(100,yr(sel)/g*100)}%"></i></div>`:''}</div>`}
+ else{const gs=B.filter(b=>+goals[b.id]>0),wm=Math.max(1,...W.map(k=>sum(cur,k)));h+=`<div><div class="panel" style="margin-bottom:20px"><h2>참여자 구성</h2>${W.map(k=>`<div class="who"><span>${WHO[k]}</span><span class="bar"><i style="width:${sum(cur,k)/wm*100}%"></i></span><b>${n0(sum(cur,k))}명</b></div>`).join('')}</div><div class="panel"><h2>연간 목표 달성</h2>${gs.length?gs.map(b=>{const g=+goals[b.id],y=yr(b.id);return`<div style="margin-bottom:16px"><div class="top" style="gap:4px"><span>${esc(b.name)}</span><b>${Math.round(y/g*100)}%</b></div><div class="prog" style="margin-top:4px"><i style="width:${Math.min(100,y/g*100)}%"></i></div><small>${n0(y)} / ${n0(g)}회</small></div>`}).join(''):'<p>아직 정한 목표가 없습니다. 사업별 연간 횟수를 넣으면 달성률이 나옵니다.</p><button data-a="goals">목표 입력</button>'}</div></div>`}
+ const ks=BASEK;
+ h+=`</div>${fold('all','사업별 전체 집계표')}<div class="scroll"><table><thead><tr><th class="name">사업</th><th>횟수</th>${T.map(t=>`<th>${t}</th>`).join('')}${ks.slice(1).map(k=>`<th>${F[k]}</th>`).join('')}<th>인원 합계</th><th>만족도</th><th>비고 (${year-1}년)</th></tr></thead><tbody>${ALL.map(b=>{const x=cur.filter(r=>r.biz===b.id);return`<tr><td class="name">${esc(b.name)}</td><td>${b.monthly?'–':n0(sum(x,'count'))}</td>${T.map(t=>`<td>${b.types.includes(t)?n0(sum(x.filter(r=>r.type===t),'count')):'–'}</td>`).join('')}${ks.slice(1).map(k=>`<td>${b.fields.includes(k)?n0(sum(x,k)):'–'}</td>`).join('')}<td>${hasP(b)?n0(sum(x,'people')):'–'}</td><td>${pc(x.flatMap(sheets))}</td><td>${prevTxt(prevOf(b))}</td></tr>`}).join('')}<tr style="font-weight:700"><td class="name">합계</td><td>${n0(sum(cur,'count'))}</td>${T.map(t=>`<td>${n0(sum(cur.filter(r=>r.type===t),'count'))}</td>`).join('')}${ks.slice(1).map(k=>`<td>${n0(sum(cur,k))}</td>`).join('')}<td>${n0(sum(cur,'people'))}</td><td>${pc(sc)}</td><td>${prevTxt(ALL.map(prevOf).reduce((a,o)=>{for(const k of['c','p'])if(o[k]!==undefined)a[k]=(a[k]||0)+o[k];return a},{}))}</td></tr></tbody></table></div><p class="note">인원 합계에 수혜자는 넣지 않았습니다. 개발 참여는 강사진, 구센터, 개발진, 시센터를 더한 값입니다. 도담의 인원 합계는 방문대여와 택배대여 이용자수입니다. 비고는 ${year-1}년 1년 전체의 횟수와 인원수이고, 위에서 고른 기간과 관계없습니다. <a href="#goals" style="color:inherit">목표·입력자</a>에서 입력합니다.</p></details>`;
+ const op=cur.filter(r=>r.biz==='operate'),oc=['count',...W],ot=T.slice(0,3),tr=(n,x,st='',t='')=>`<tr${st}><td class="name">${n}</td><td>${n0(sum(x,'count'))}</td>${ot.map(t=>`<td>${n0(sum(x.filter(r=>r.type===t),'count'))}</td>`).join('')}${W.map(k=>`<td>${sum(x,k)||fieldsOf(byId.operate,t).includes(k)?n0(sum(x,k)):'–'}</td>`).join('')}<td>${n0(sum(x,'people'))}</td></tr>`,bold=' style="font-weight:700"';
+ h+=monAll(all,last)+monthly(mrec,last)+`${fold('topics','인천형 프로그램 운영 주제별 집계표')}<div class="scroll"><table><thead><tr><th class="name">주제</th><th>횟수</th>${ot.map(t=>`<th>${t}</th>`).join('')}${W.map(k=>`<th>${F[k]}</th>`).join('')}<th>인원 합계</th></tr></thead><tbody>${Object.keys(TOPICS).map(t=>{const x=op.filter(r=>r.topic===t);return tr(t,x,bold,t)+subs(byId.operate,t).map(u=>{const y=x.filter(r=>r.sub===u),no=detsOf(u).length?y.filter(r=>!r.det):[];return tr(esc(u),y,'',t)+detsOf(u).map(d=>tr(esc(d),y.filter(r=>r.det===d),' class="det"',t)).join('')+(no.length?tr('하위 주제 미입력',no,' class="det"',t):'')}).join('')}).join('')}${tr('합계',op,bold)}</tbody></table></div></details>`;
+ put(el,h)}
+
+const listed=()=>{const q=$('q').value.trim().toLowerCase(),b=$('rbiz').value;return rows().filter(r=>(!b||r.biz===b)&&(!q||[byId[r.biz].name,r.who,r.note,r.type,r.topic,r.sub,r.det,r.kind,r.item,r.date].join(' ').toLowerCase().includes(q))).sort((a,b)=>byNew(a,b))};
+// 결과보고서 표: 비율의 분모는 설문참여자수, 무응답이 있을 때만 무응답 칸을 보인다
+function report(l){const N=l.length,ks=used(l),blank=ks.some(k=>l.some(x=>x[k])&&l.some(x=>!x[k])),lv=blank?[...LV,[0,'무응답']]:LV,c=n=>`${n0(n)} 건<br>(${(N?n/N*100:0).toFixed(1)}%)`;
+ return`<div class="scroll"><table class="rep" id="rep"><tbody><tr><th>설문참여자수</th><td>${n0(N)}</td><td colspan="${lv.length-1}"></td></tr><tr><th>구분</th>${lv.map(x=>`<th>${x[1]}</th>`).join('')}</tr>${ks.map(k=>`<tr><th>교육${Q[k]}</th>${lv.map(([n])=>`<td>${c(l.filter(x=>x[k]===n).length)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p><button class="go" data-a="repcopy" data-k="repcopy">표 복사</button></p>`}
+async function copyRep(){const t=$('rep'),k=t.cloneNode(true);k.removeAttribute('class');k.removeAttribute('id');k.setAttribute('border','1');k.style.cssText='border-collapse:collapse;text-align:center;color:#000';for(const c of k.querySelectorAll('td,th'))c.style.cssText='border:1px solid #000;padding:4px 10px;text-align:center;font-weight:normal;color:#000';
+ const txt=[...t.rows].map(r=>[...r.cells].map(c=>c.innerHTML.replace(/<br>/g,' ')).join('\t')).join('\n');
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([k.outerHTML],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);return toast('표를 복사했습니다. 보고서에 붙여 넣으세요.')}catch{}
+ const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;background:#fff';d.append(k);document.body.append(d);const g=getSelection(),a=document.createRange();a.selectNode(k);g.removeAllRanges();g.addRange(a);let ok=false;try{ok=document.execCommand('copy')}catch{}g.removeAllRanges();d.remove();
+ if(!ok){a.selectNode(t);g.addRange(a)}toast(ok?'표를 복사했습니다. 보고서에 붙여 넣으세요.':'자동 복사가 막혀 표를 선택해 두었습니다. Ctrl+C를 누르세요.')}
+function openSv(id){if(id!==sv&&hasDirty())return warnDirty();if(id!==sv){sv=id;S=null;sx='m';dirty={}}svErr='';leaving=false;location.hash='survey';drawSv();scrollTo(0,0)}
+const APN='응답률은 응답자를 신청자로 나눈 값입니다. 신청자는 실적 입력의 인원수에서 가져옵니다. 남자는 아빠와 조부, 여자는 엄마와 조모이고 남아와 여아는 뺍니다.';
+function sexTable(l,list){const rt=rates(list),rr=[rt.m,rt.f,rt.all];const g=k=>l.filter(x=>x.g===k),c=[g('m'),g('f'),l];return`<table class="sx"><thead><tr><th class="name"></th><th>남자</th><th>여자</th><th>전체</th></tr></thead><tbody><tr><td class="name">신청자</td>${rr.map(x=>`<td>${x.a?n0(x.a)+'명':'–'}</td>`).join('')}</tr><tr><td class="name">응답자</td>${c.map(x=>`<td>${n0(x.length)}명</td>`).join('')}</tr><tr><td class="name">응답률</td>${rr.map(x=>`<td>${x.t}</td>`).join('')}</tr>${used(l).map(k=>`<tr><td class="name">${Q[k]}</td>${c.map(x=>`<td>${pc(x,[k])}</td>`).join('')}</tr>`).join('')}<tr style="font-weight:700"><td class="name">만족도</td>${c.map(x=>`<td>${pc(x)}</td>`).join('')}</tr></tbody></table>`}
+const gkey=()=>sx+JSON.stringify(S[sx]);
+function drawGrid(){const g=S[sx];$('sgrid').innerHTML=`<div class="cg ch"><span></span>${LV.map(x=>`<span>${x[1].replace('매우','매우<br>')}</span>`).join('')}<span>합계</span></div>`+QK.map(k=>`<div class="cg" role="group" aria-label="${QL[k]}"><b>${QL[k]}</b>${LV.map(([,t],i)=>`<input id="sv-${k}-${i}" data-q="${k}" data-i="${i}" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" aria-label="${GN[sx]}, ${QL[k]}, ${t} 명수" value="${g[k][i]||''}">`).join('')}<output data-t="${k}"></output></div>`).join('');$('sgrid')._s=gkey()}
+function drawSide(r){const l=expand(S),mx=Math.max(...QK.map(k=>tot5(S[sx][k]))),less=QK.filter(k=>{const t=tot5(S[sx][k]);return t&&t<mx}),none=QK.filter(k=>mx&&!tot5(S[sx][k]));
+ const A=apOf(r),rn=mx;
+ for(const o of document.querySelectorAll('#sgrid output'))o.textContent=n0(tot5(S[sx][o.dataset.t]));
+ put($('svsex'),GS.filter(g=>g!=='u'||QK.some(k=>tot5(S.u[k]))).map(g=>`<button data-a="sg" data-v="${g}" data-k="sg${g}" aria-pressed="${sx===g}">${GN[g]} ${n0(Math.max(...QK.map(k=>tot5(S[g][k]))))}명</button>`).join(''));
+ put($('svnote'),`${less.length?`<p class="note"><b>${less.map(k=>`${Q[k]} ${n0(mx-tot5(S[sx][k]))}명`).join(', ')}</b>이 모자랍니다. 그대로 저장하면 무응답으로 계산합니다.</p>`:''}${none.length?`<p class="note">${none.map(k=>Q[k]).join(', ')} 항목은 비어 있어 만족도 계산에서 뺍니다.</p>`:''}${sx!=='u'&&rn>A[sx]?`<p class="note">${GN[sx]} 응답자 ${n0(rn)}명이 신청자 ${n0(A[sx])}명보다 많습니다. 숫자를 확인하세요.</p>`:''}<p class="err" role="alert">${svErr}</p>`);
+ put($('svside'),`<h2>이 교육의 만족도 ${pc(l)}</h2>${sexTable(l,[{l,a:A}])}<p class="note">${APN}</p>${hasDirty()?'<p class="note">저장하지 않은 숫자가 포함되어 있습니다.</p>':''}`);
+ put($('svrep'),l.length?`<h2 style="margin:44px 0 12px">결과보고서 표</h2>${sexSel(l)}${report(l.filter(x=>!rs||x.g===rs))}`:'')}
+const sexSel=()=>`<div class="row" style="margin-bottom:12px"><select id="rs" data-k="rs" aria-label="표에 넣을 성별">${[['','남녀 전체'],...Object.entries(SEX)].map(([v,t])=>`<option value="${v}"${v===rs?' selected':''}>${t}</option>`).join('')}</select></div>`;
+function drawSv(){const el=$('v-survey'),r=!demo&&recs.find(x=>x.id===sv);
+ $('period').hidden=sv?location.hash==='#survey':$('period').hidden;
+ if(sv&&!demo){if(!r)return put(el,`<p>${state==='load'?'불러오는 중입니다.':'이 교육 기록을 찾을 수 없습니다.'}</p><button data-a="svback">목록으로</button>`);
+  const b=byId[r.biz];if(!S||!hasDirty())S=toCounts(raw[sv]);
+  put(el,`<div class="top"><h2 style="margin:0">${esc(b.name)} 만족도 입력</h2><button data-a="svback">목록으로</button></div><p class="note">${r.date}${r.time?' '+r.time:''}${r.type?', '+r.type:''}${r.topic?', '+r.topic:''}${r.sub?', '+esc(subTxt(r)):''}, 참여 인원 ${n0(apOf(r).m+apOf(r).f)}명 (남아, 여아 제외)</p>
+  <div class="split" style="margin-top:20px"><div><div class="rate"><b>성별</b><div class="seg" id="svsex"></div></div><p class="note">성별을 고르고 칸마다 응답 명수를 쓰세요. 0명인 칸은 비워 두어도 됩니다.</p><div id="sgrid"></div><div id="svnote"></div><button class="go" data-a="svsave" data-k="svsave">저장</button> <small>남자와 여자를 함께 저장합니다.</small></div><div class="panel" id="svside"></div></div><div id="svrep"></div>`);
+  if($('sgrid')._s!==gkey()&&!(hasDirty()&&$('sgrid')._s))drawGrid();return drawSide(r)}
+ const cur=rows().filter(x=>inPer(x)&&canSv(byId[x.biz])),l=cur.flatMap(sheets),svl=cur.map(x=>({l:sheets(x),a:apOf(x)})).filter(x=>x.l.length),t=stat(l),pn=PER.find(p=>p[0]===per)[1],lab=`${year}년${per==='1-12'?'':' '+pn}`;let h='';
+ if(l.length){const bs=B.filter(canSv).map(b=>({b,l:cur.filter(x=>x.biz===b.id).flatMap(sheets)})).filter(x=>x.l.length).sort((a,b)=>stat(b.l).pct-stat(a.l).pct),cnt=(k,n)=>l.filter(x=>x[k]===n).length,g=k=>l.filter(x=>x.g===k),hit=v=>{const[b,t,u,d]=v.split('|');return x=>(!b||x.biz===b)&&(!t||x.topic===t)&&(!u||x.sub===u)&&(!d||x.det===d)},
+  opts=[['','전체 사업'],...B.filter(canSv).flatMap(b=>[[b.id,b.name],...(b.topics?Object.keys(b.topics).flatMap(t=>[[b.id+'|'+t,`${b.name}, ${t}`],...subs(b,t).flatMap(u=>[[`${b.id}|${t}|${u}`,`${b.name}, ${u}`],...detsOf(u).map(d=>[`${b.id}|${t}|${u}|${d}`,`${b.name}, ${u}, ${d}`])])]):[])])].filter(([v])=>!v||cur.filter(hit(v)).some(x=>sheets(x).length));if(!opts.some(o=>o[0]===rb))rb='';
+  h=`<h2 class="find">${lab} 만족도 ${pc(l)}</h2><div class="split" style="margin-top:0"><div><h2>항목별 만족도</h2>${used(l).map(k=>{const q=stat(l,[k]);return`<div class="item"><span>${Q[k]}</span><div class="stk">${LV.map(([n,t])=>cnt(k,n)?`<i tabindex="0" style="flex:${cnt(k,n)} 0 0;background:var(--l${n})" data-tip="${Q[k]}, ${t}\n${n0(cnt(k,n))}명 (${(cnt(k,n)/l.length*100).toFixed(1)}%)"></i>`:'').join('')}</div><span><b>${pc(l,[k])}</b> <small>평균 ${q.avg.toFixed(2)}점</small></span></div>`}).join('')}<div class="key">${LV.map(([n,t])=>`<span><i style="background:var(--l${n})"></i>${t}</span>`).join('')}</div>
+  <h2 style="margin-top:36px">사업별 만족도</h2>${bs.map(({b,l})=>`<div class="biz"><span>${esc(b.name)}<br><small>응답 ${n0(l.length)}명</small></span><span class="bar"><i style="width:${stat(l).pct}%"></i></span><span class="v">${pc(l)}</span></div>`).join('')}</div>
+  <div class="panel"><h2>남녀별 만족도</h2>${sexTable(l,svl)}<p class="note">${APN}</p><dl style="margin-top:14px"><div><dt>전체 응답</dt><dd>${n0(l.length)}명</dd></div>${g('').length?`<div><dt>성별 무응답</dt><dd>${n0(g('').length)}명</dd></div>`:''}<div><dt>만족 이상 응답</dt><dd>${t.ok.toFixed(1)}%</dd></div></dl><p class="note">만족도 %는 평균 점수를 5점으로 나눈 값입니다. 매우만족 5점, 매우불만족 1점입니다. 만족 이상 응답은 매우만족과 만족을 고른 비율입니다.</p><button data-a="svcsv">응답 명수 CSV로 저장</button></div></div>
+  <h2 style="margin-top:44px">결과보고서 표</h2><div class="row" style="margin-bottom:12px"><select id="rb" data-k="rb" aria-label="표에 넣을 사업">${opts.map(([v,t])=>`<option value="${esc(v)}"${v===rb?' selected':''}>${esc(t)}</option>`).join('')}</select><small>${lab} 기준. 기간은 위쪽에서 바꿉니다.</small></div>${sexSel()}${report(cur.filter(hit(rb)).flatMap(sheets).filter(x=>!rs||x.g===rs))}`}
+ else h=`<h2 class="find">${lab} 만족도 응답이 아직 없습니다</h2>`;
+ if(!demo){const e=[...cur].sort((a,b)=>byNew(a,b));h+=`<h2 style="margin-top:44px">교육별 만족도 입력</h2>${e.length?`<p class="note">교육을 골라 남녀별 응답 명수를 입력하세요. 참여 인원은 남아와 여아를 뺀 수입니다.</p>${e.slice(0,shown).map(x=>{const q=sheets(x);return`<div class="rec"><time>${x.date}${x.time?`<br><b>${x.time}</b>`:''}</time><div><b>${esc(byId[x.biz].name)}</b>${x.type?' '+x.type:''}<br><small>${x.topic?x.topic+(x.sub?', '+esc(subTxt(x)):'')+'<br>':''}${q.length?`만족도 ${pc(q)}, 응답 ${n0(q.length)}명`:'아직 입력하지 않음'}, 참여 ${n0(apOf(x).m+apOf(x).f)}명</small></div><button data-a="sv" data-v="${esc(x.id)}" data-k="s${esc(x.id)}">만족도 입력</button></div>`}).join('')}${e.length>shown?'<p><button data-a="more">더 보기</button></p>':''}`:`<p>먼저 실적을 입력하면 그 교육이 여기에 나타납니다.</p><button class="go" data-a="entry">실적 입력</button>`}`}
+ put(el,h)}
+let shown=100;
+function drawRecs(){const l=listed();$('csv').disabled=!l.length;put($('rlist'),`<p class="note">${year}년 기록 ${n0(l.length)}건, 최근 날짜부터</p>`+l.slice(0,shown).map(r=>{const b=byId[r.biz];return`<div class="rec"><time>${r.date}${r.time?`<br><b>${r.time}</b>`:''}</time><div><b>${esc(b.name)}</b>${r.type?' '+r.type:''}${r.kind?' '+r.kind:''}<br><small>${r.topic?`${r.topic}${r.sub?', '+esc(subTxt(r)):''}<br>`:''}${r.item?`${esc(r.item)}<br>`:''}${b.fields.filter(k=>k in r.v&&(r.v[k]||U[k])).map(k=>`${F[k]} ${n0(r.v[k])}`).join(', ')}${sheets(r).length?`<br>만족도 ${pc(sheets(r))}, 응답 ${n0(sheets(r).length)}명`:''}${r.who?`<br>입력자 ${esc(r.who)}`:''}${r.note?`<br>${esc(r.note)}`:''}</small></div>${demo?'<span></span>':`<div class="row">${canSv(b)?`<button data-a="sv" data-v="${esc(r.id)}" data-k="s${esc(r.id)}">만족도</button>`:''}<button data-a="edit" data-v="${esc(r.id)}" data-k="e${esc(r.id)}">수정</button><button data-a="del" data-v="${esc(r.id)}" data-k="d${esc(r.id)}">삭제</button></div>`}</div>`}).join('')+(l.length>shown?'<p><button data-a="more">더 보기</button></p>':''))}
+
+function formBiz(){put($('f-biz'),ALL.map(b=>`<button type="button" data-a="fbiz" data-v="${b.id}" data-k="f${b.id}" aria-pressed="${D.biz===b.id}">${esc(b.name)}</button>`).join(''));const b=byId[D.biz];$('frest').hidden=!b;$('fhint').hidden=!!b;if(!b)return;
+ $('f-itembox').hidden=!hasItem(b,D.kind);$('f-timebox').hidden=!canSv(b);
+ put($('f-typebox'),b.kinds?`<span class="lab">구분</span><div class="seg" style="margin-top:4px">${Object.keys(b.kinds).map(t=>`<button type="button" data-a="fkind" data-v="${t}" data-k="k${t}" aria-pressed="${D.kind===t}">${t}</button>`).join('')}</div>`:b.types.length?`<span class="lab">${b.id==='parent'?'방법':'횟수 구분'}</span><div class="seg" style="margin-top:4px">${b.types.map(t=>`<button type="button" data-a="ftype" data-v="${t}" data-k="t${t}" aria-pressed="${D.type===t}">${t}</button>`).join('')}</div>`:'')
+ $('f-typebox').hidden=!b.types.length&&!b.kinds;put($('f-items'),[...new Set(recs.map(r=>r.item).filter(Boolean))].map(t=>`<option value="${esc(t)}"></option>`).join(''));const btn=(a,v,t)=>`<button type="button" data-a="${a}" data-v="${esc(v)}" data-k="${a}${esc(v)}" aria-pressed="${D[a.slice(1)]===v}">${esc(t)}</button>`;
+ put($('f-topicbox'),b.topics?`<span class="lab">주제</span><div class="seg" style="margin-top:4px">${Object.keys(b.topics).map(t=>btn('ftopic',t,t)).join('')}</div>${D.topic?b.topics[D.topic].map(([g,l])=>`<span class="lab" style="margin-top:16px">${g||'하위목록'}</span><div class="pick" style="margin-bottom:0">${l.map(x=>btn('fsub',full(g,x),x)).join('')}</div>${l.some(x=>full(g,x)===D.sub)&&detsOf(D.sub).length?`<span class="lab" style="margin-top:16px">${esc(D.sub.replace(/^.*\d\. /,''))} 하위 주제</span><div class="pick" style="margin-bottom:0">${detsOf(D.sub).map(x=>btn('fdet',x,x)).join('')}</div>`:''}`).join(''):''}`:'');$('f-topicbox').hidden=!b.topics}
+// 횟수는 입력하지 않는다. 기록 1건이 1회이고, 예전에 횟수를 직접 쓴 기록은 고쳐도 그 횟수를 유지한다. SPLIT 사업은 나눈 칸의 합
+const autoN=b=>edit&&edit.biz===b.id&&edit.n||1;
+// 시작 시간: 분은 5분 단위. 예전에 다른 분으로 저장한 기록은 그 분도 목록에 넣어 그대로 둔다. 시만 고르면 00분
+const getT=()=>$('f-hh').value?$('f-hh').value+':'+($('f-mi').value||'00'):'';
+function setT(t){const[h='',m='']=(t||'').split(':'),p2=n=>String(n).padStart(2,'0'),ms=Array.from({length:12},(_,i)=>p2(i*5));if(m&&!ms.includes(m))ms.push(m);const o=(l,u)=>`<option value="">${u}</option>`+l.map(x=>`<option value="${esc(x)}">${esc(x)}${u}</option>`).join('');$('f-hh').innerHTML=o(Array.from({length:24},(_,i)=>p2(i)),'시');$('f-mi').innerHTML=o(ms.sort(),'분');$('f-hh').value=h;$('f-mi').value=m}
+setT('');
+const grp=b=>[['',fieldsOf(b,b.kinds?D.kind:D.topic).filter(k=>U[k]&&k!=='count')],['인원수',fieldsOf(b,b.kinds?D.kind:D.topic).filter(k=>W.includes(k)||ST.includes(k))],['수혜자',fieldsOf(b,b.kinds?D.kind:D.topic).filter(k=>BW.includes(k))]].filter(g=>g[1].length);
+const num=k=>String(D.nums[k]??'').trim().replace(/,/g,'');
+function formNums(){const b=byId[D.biz];if(!b)return;$('f-nums').innerHTML=grp(b).map(([t,l],i)=>(t?`<div class="wide gh"><b>${t}</b><span>합계 <output data-sum="${i}"></output>명, 없는 칸은 비워 두세요</span></div>`:'')+l.map(k=>`<label>${short(k)}<input id="f-n-${k}" data-n="${k}" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="${F[k]}" value="${esc(D.nums[k]??'')}"></label>`).join('')).join('')+(b.fields.includes('count')&&!SPLIT[b.id]?`<p class="note wide" style="margin:0">이 기록은 ${n0(autoN(b))}회로 집계됩니다.</p>`:'');totals()}
+function totals(){const b=byId[D.biz];if(b)grp(b).forEach(([t,l],i)=>{const o=document.querySelector(`[data-sum="${i}"]`);if(o)o.textContent=n0(l.reduce((s,k)=>s+(+num(k)||0),0))})}
+function formWho(v){v??=$('f-who')?.value||store.get('who')||'';const l=names.includes(v)||!v?names:[...names,v];$('f-whobox').innerHTML=names.length?`<label>입력자<select id="f-who"><option value="">고르세요</option>${l.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:`<label>입력자<input id="f-who" maxlength="30" value="${esc(v)}"></label>`}
+function freshDate(){if(!edit&&!dateTouched)$('f-date').value=today()}
+function reset(){edit=null;D.nums={};D.type=D.topic=D.sub=D.det=D.kind='';$('f-item').value='';setT('');dateTouched=false;$('f-note').value='';$('ferr').textContent='';$('ftitle').textContent='실적 입력';$('fsave').textContent='저장';$('fcancel').hidden=true;freshDate();formBiz();formNums()}
+function load(r){edit={id:r.id,y:+r.date.slice(0,4),biz:r.biz,n:r.v.count||0};D.biz=r.biz;D.type=r.type;D.topic=r.topic;D.sub=r.sub;D.det=r.det;D.kind=r.kind;D.nums={...r.v};$('f-date').value=r.date;setT(r.time);$('f-item').value=r.item;$('f-note').value=r.note;formWho(r.who);editUI();formBiz();formNums()}
+function editUI(){$('ftitle').textContent='실적 수정';$('fsave').textContent='수정 저장';$('fcancel').hidden=false}
+$('form').addEventListener('submit',async e=>{e.preventDefault();if($('fsave').disabled)return;const b=byId[D.biz],er=t=>{$('ferr').textContent=t};if(!b)return;
+ const date=$('f-date').value,item=hasItem(b,D.kind)?$('f-item').value.trim():'',who=$('f-who').value.trim();if(!/^2[01]\d\d-\d\d-\d\d$/.test(date))return er('날짜를 입력하세요.');if(!who)return er('입력자를 입력하세요.');if(canSv(b)&&!$('f-hh').value&&$('f-mi').value){$('f-hh').focus();return er('시작 시간의 시를 고르세요.')}if(b.kinds&&!b.kinds[D.kind])return er('구분을 고르세요.');if(hasItem(b,D.kind)&&!item){$('f-item').focus();return er('홍보물명을 입력하세요.')}if(b.types.length&&!b.types.includes(D.type))return er(b.id==='parent'?'방법을 고르세요.':'횟수 구분을 고르세요.');if(b.topics&&!b.topics[D.topic])return er('주제를 고르세요.');if(b.topics&&subs(b,D.topic).length&&!subs(b,D.topic).includes(D.sub))return er('하위목록을 고르세요.');if(b.topics&&detsOf(D.sub).length&&!detsOf(D.sub).includes(D.det))return er('하위 주제를 고르세요.');
+ const v={},bad=(k,t)=>{er(t);$('f-n-'+k).focus()};for(const[t,l]of grp(b)){if(t&&l.every(k=>!num(k)))return bad(l[0],`${t}를 한 칸 이상 입력하세요. 아무도 없으면 0을 입력하세요.`);for(const k of l){const s=num(k);if(!s&&!t)return bad(k,`${F[k]} 칸이 비어 있습니다. 없으면 0을 입력하세요.`);if(!/^\d{0,6}$/.test(s))return bad(k,`${F[k]}에는 숫자만 입력하세요.`);v[k]=+s}}
+ if(SPLIT[b.id]&&!(v.count=splitSum(b,v))){er('유지보수와 기능개선 중 한 곳에는 1 이상을 입력하세요.');$('f-n-fix').focus();return}if(b.fields.includes('count')&&!SPLIT[b.id])v.count=autoN(b);
+ if(!db)return er('저장소에 연결되지 않아 저장할 수 없습니다.');
+ er('');$('fsave').disabled=true;const y=+date.slice(0,4),ed=edit,rec={biz:b.id,date,time:canSv(b)?getT():'',who,type:D.type||'',topic:b.topics?D.topic:'',sub:b.topics?D.sub:'',det:b.topics?D.det:'',kind:b.kinds?D.kind:'',item,note:$('f-note').value.trim(),v,at:Date.now()};
+ try{const c=db.collection(path(y));const ref=ed?c.doc(ed.id):c.doc();await ref.set(rec);if(ed&&ed.y!==y){const o=db.doc(spath(ed.y,ed.id)),q=await o.get();if(q.exists){await db.doc(spath(y,ed.id)).set(q.data());await o.delete()}await db.collection(path(ed.y)).doc(ed.id).delete()}
+  store.set('who',who);demo=null;reset();if(y!==year)setYear(y);else draw();
+  toast(`${b.name} 실적을 ${ed?'수정':'저장'}했습니다.`,ed?null:()=>ref.delete().catch(x=>toast(why(x))),canSv(b)?['만족도 입력',()=>openSv(ref.id)]:null);if(ed)location.hash='records'}
+ catch(x){er(why(x))}finally{$('fsave').disabled=false}});
+$('form').addEventListener('input',e=>{const k=e.target.dataset.n;if(k){D.nums[k]=e.target.value;totals()}if(e.target.id==='f-date')dateTouched=true});
+$('fcancel').onclick=()=>{reset();location.hash='records'};
+
+const PI=[0,1,2,3,4,5,6]; // 입력자 7명
+let pDirty=false,gDirty=false,vDirty=false;
+function drawPrev(){$('vtitle').textContent=`${year-1}년 전년도 실적`;if(vDirty)return;$('vbox').innerHTML='<div class="pv pvh"><span>사업</span><span>횟수</span><span>인원수</span></div>'+B.map(b=>{const m=prevMan[b.id]||{},a=prevAuto(b),f=(k,t)=>`<input id="v-${k}-${b.id}" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="${esc(b.name)}, 전년도 ${t}" placeholder="${a[k]??''}" value="${m[k]??''}">`;return`<div class="pv"><span>${esc(b.name)}</span>${f('c','횟수')}${hasP(b)?f('p','인원수'):'<span></span>'}</div>`}).join('')}
+function drawPeople(){if(!pDirty)$('pbox').innerHTML=PI.map(i=>`<label>입력자 ${i+1}<input id="p${i}" maxlength="30" value="${esc(names[i])}"></label>`).join('')}
+function drawGoals(){$('gtitle').textContent=`${year}년 연간 목표 (횟수)`;if(!gDirty)$('gbox').innerHTML=B.map(b=>`<label>${esc(b.name)}<input id="g-${b.id}" inputmode="numeric" maxlength="6" value="${esc(goals[b.id]||'')}"></label>`).join('')}
+$('pform').oninput=()=>pDirty=true;$('gform').oninput=()=>gDirty=true;$('vform').oninput=()=>vDirty=true;
+async function saveDoc(p,d,ok){if(!db)return toast('저장소에 연결되지 않아 저장할 수 없습니다.');try{await db.doc(p).set(d);ok();toast('저장했습니다.')}catch(x){toast(why(x))}}
+$('pform').onsubmit=e=>{e.preventDefault();const l=PI.map(i=>$('p'+i).value.trim()).filter(Boolean);saveDoc('settings/people',{names:l},()=>{pDirty=false;names=l;drawPeople();formWho()})};
+$('gform').onsubmit=e=>{e.preventDefault();const g={};for(const b of B){const s=$('g-'+b.id).value.trim().replace(/,/g,'');if(s&&!/^\d+$/.test(s))return toast(`${b.name} 목표에는 숫자만 입력하세요.`);if(+s)g[b.id]=+s}saveDoc('goals/'+year,{g},()=>{gDirty=false;goals=g;drawGoals();drawDash()})};
+
+$('vform').onsubmit=e=>{e.preventDefault();const o={};for(const b of B)for(const k of['c','p']){const el=$(`v-${k}-${b.id}`);if(!el)continue;const t=el.value.trim().replace(/,/g,'');if(!/^\d*$/.test(t)){el.focus();return toast(`${b.name} 전년도 실적에는 숫자만 입력하세요.`)}if(t)(o[b.id]??={})[k]=+t}saveDoc('totals/'+(year-1),{b:o},()=>{vDirty=false;prevMan=o;drawPrev();drawDash()})};
+
+function draw(){$('ylab').textContent=year+'년';$('period').value=per;drawMsg();drawDash();drawSv();drawRecs()}
+function sub(){unsub.forEach(f=>f());unsub=[];recs=[];prevRecs=[];prevMan={};svs={};raw={};goals={};late=false;if(!db)return draw();state='load';const y=year,t=setTimeout(()=>{if(y===year&&state==='load'){late=true;state='ok';draw()}},10000);
+ const dead=()=>{clearTimeout(t);if(y===year){state='off';draw()}};
+ unsub=[()=>clearTimeout(t),db.collection(path(y)).onSnapshot(s=>{recs=s.docs.map(d=>norm(d.id,d.data())).filter(Boolean);if(!s.metadata.fromCache||recs.length)state='ok';if(!s.metadata.fromCache){clearTimeout(t);late=false}draw()},dead),
+ db.collection(`years/${y}/surveys`).onSnapshot(s=>{raw=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));svs=Object.fromEntries(Object.entries(raw).map(([k,d])=>[k,expand(toCounts(d))]));draw()},()=>{}),
+ db.collection(path(y-1)).onSnapshot(s=>{prevRecs=s.docs.map(d=>norm(d.id,d.data())).filter(Boolean);drawPrev();drawDash()},()=>{}),
+ db.doc('totals/'+(y-1)).onSnapshot(s=>{const o=s.exists&&s.data().b||{};prevMan={};for(const b of B)for(const k of['c','p'])if(Number.isFinite(o[b.id]?.[k]))(prevMan[b.id]??={})[k]=Math.max(0,Math.floor(o[b.id][k]));drawPrev();drawDash()},()=>{}),
+ db.doc('goals/'+y).onSnapshot(s=>{goals=s.exists&&s.data().g||{};drawGoals();drawDash()},()=>{})];draw();drawGoals();drawPrev()}
+function setYear(y){if(y<2000||y>2100)return;if(hasDirty())return warnDirty();sv='';S=null;year=y;gDirty=vDirty=false;if(demo)demo=sample();sub()}
+function route(){const v=['dashboard','entry','survey','records','goals'].find(x=>'#'+x===location.hash)||'dashboard';for(const a of document.querySelectorAll('nav a'))a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=='v-'+v;$('period').hidden=v==='entry'||v==='goals'||v==='records'||(v==='survey'&&!!sv);if(v==='entry')freshDate();$('tip').hidden=true}
+const act={demo(){demo=sample();draw()},undemo(){demo=null;draw()},entry(){location.hash='entry'},goals(){location.hash='goals'},metric(v){metric=v;if(sel&&!usable(byId[sel],v))sel='';drawDash()},cum(v){cum=!!v;drawDash()},month(v){const p=cum&&v>1?v<12?`1-${v}-c`:'1-12':`${v}-${v}`;per=per===p?'1-12':p;draw()},sel(v){sel=sel===v?'':v;drawDash()},more(){shown+=100;drawRecs();drawSv()},sv(v){openSv(v)},svback(){if(hasDirty()&&!leaving){leaving=true;svErr='저장하지 않은 숫자가 있습니다. 저장하지 않고 나가려면 한 번 더 누르세요.';return drawSv()}sv='';S=null;dirty={};svErr='';leaving=false;route();drawSv()},sg(v){sx=v;svErr='';drawGrid();drawSv()},
+ async svsave(e){if(!db){svErr='저장소에 연결되지 않아 저장할 수 없습니다.';return drawSv()}if(!hasDirty()){svErr=expand(S).length?'바뀐 숫자가 없습니다.':'명수를 입력하세요.';return drawSv()}
+  const id=sv,ref=db.doc(spath(year,id)),d=structuredClone(S),ch=GS.filter(g=>dirty[g]);const b=document.querySelector('[data-a=svsave]');b.disabled=true;
+  try{const q=await ref.get(),old=q.exists?q.data():null;if(old?.counts)await ref.update({counts:Object.fromEntries(ch.map(g=>[g,d[g]])),at:Date.now()});else await ref.set({...(old||{}),counts:d,at:Date.now()});
+   if(sv===id)for(const g of ch)if(JSON.stringify(S[g])===JSON.stringify(d[g]))dirty[g]=false;svErr='';drawSv();toast('만족도를 저장했습니다.',()=>(old?ref.set(old):ref.delete()).catch(x=>toast(why(x))))}
+  catch(x){svErr=why(x);drawSv()}finally{b.disabled=false}},
+ repcopy(){copyRep()},
+ svcsv(){const o=rows().filter(r=>inPer(r)).sort((a,b)=>byNew(b,a)).flatMap(r=>{const l=sheets(r);return[['m','남자'],['f','여자'],['','성별 모름']].flatMap(([g,t])=>{const x=l.filter(y=>y.g===g),a=cn(apOf(r)[g]);return x.length?used(l).map(k=>[r.date,r.time,byId[r.biz].name,r.type,r.topic,r.sub,r.det,t,a||'',x.length,a?(x.length/a*100).toFixed(1):'',QL[k],...LV.map(([n])=>x.filter(y=>y[k]===n).length),stat(x,[k]).n?stat(x,[k]).pct.toFixed(1):'']):[]})});saveCsv('만족도',[['날짜','시작 시간','사업명','횟수 구분','주제','하위목록','하위 주제','성별','신청자 수','응답자 수','응답률(%)','항목',...LV.map(x=>x[1]),'만족도(%)'],...o])},
+ fkind(v){D.kind=v;D.nums={};$('f-item').value='';formBiz();formNums();$('ferr').textContent=''},
+ fbiz(v){D.biz=v;D.type=D.topic=D.sub=D.det=D.kind='';$('f-item').value='';formBiz();formNums();$('ferr').textContent=''},ftype(v){D.type=v;formBiz();$('ferr').textContent=''},ftopic(v){D.topic=v;D.sub=D.det='';for(const k of byId[D.biz].fields)if(!fieldsOf(byId[D.biz],v).includes(k))delete D.nums[k];formBiz();formNums();$('ferr').textContent=''},fdet(v){D.det=v;formBiz();$('ferr').textContent=''},fsub(v){if(D.sub!==v)D.det='';D.sub=v;formBiz();$('ferr').textContent=''},
+ edit(v){const r=recs.find(r=>r.id===v);if(r){load(r);location.hash='entry';scrollTo(0,0)}},
+ async del(v){const r=recs.find(r=>r.id===v);if(!r)return;const ref=db.collection(path(r.date.slice(0,4))).doc(v),{id,...d}=r,sr=db.doc(spath(r.date.slice(0,4),v));try{const q=await sr.get(),old=q.exists?q.data():null;await ref.delete();if(old)await sr.delete();if(edit?.id===v)reset();toast('기록을 삭제했습니다.',()=>ref.set({...d,at:Date.now()}).then(()=>old&&sr.set(old)).catch(x=>toast(why(x))))}catch(x){toast(why(x))}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v)});
+const tipOn=e=>{const b=e.target.closest?.('[data-tip]'),t=$('tip');if(!b){t.hidden=true;return}t.textContent=b.dataset.tip;t.hidden=false;const r=b.getBoundingClientRect();t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px';t.style.top=Math.max(8,r.top-t.offsetHeight-6)+'px'};
+document.addEventListener('pointerover',tipOn);document.addEventListener('focusin',tipOn);addEventListener('scroll',()=>$('tip').hidden=true,{passive:true});
+$('yprev').onclick=()=>setYear(year-1);$('ynext').onclick=()=>setYear(year+1);
+$('period').innerHTML=PER.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');$('period').onchange=e=>{per=e.target.value;draw()};
+$('rbiz').innerHTML='<option value="">모든 사업</option>'+ALL.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');$('rbiz').onchange=$('q').oninput=()=>{shown=100;drawRecs()};
+async function saveCsv(name,t){const c=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},dl=await window.claude?.use?.('downloads');if(!dl)return toast('이 화면에서는 파일을 저장할 수 없습니다.');try{await dl.save({filename:`${name}_${demo?'예시_':''}${year}.csv`,data:'\ufeff'+t.map(a=>a.map(c).join(',')).join('\r\n')})}catch{toast('파일을 저장하지 않았습니다.')}}
+$('csv').onclick=()=>{const ks=Object.keys(F);saveCsv('사업실적',[['날짜','시작 시간','사업명','입력자','횟수 구분','주제','하위목록','하위 주제','구분','홍보물명',...ks.map(k=>F[k]),'인원 합계','비고','만족도 응답수','만족도(%)',...QK.map(k=>`${Q[k]} 만족도(%)`)],...listed().map(r=>{const l=sheets(r),z=ks=>l.length&&stat(l,ks).n?stat(l,ks).pct.toFixed(1):'';return[r.date,r.time,byId[r.biz].name,r.who,r.type,r.topic,r.sub,r.det,r.kind,r.item,...ks.map(k=>r.v[k]??''),hasP(byId[r.biz])?people(r.v):'',r.note,l.length||'',z(),...QK.map(k=>z([k]))]})])};
+document.querySelector('nav a[href="#survey"]').addEventListener('click',()=>{if(sv)act.svback()});
+document.addEventListener('change',e=>{if(e.target.id==='rb'){rb=e.target.value;drawSv()}if(e.target.id==='rs'){rs=e.target.value;drawSv()}});
+$('v-survey').addEventListener('input',e=>{const{q,i}=e.target.dataset;if(!q)return;const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;S[sx][q][+i]=+v||0;dirty[sx]=true;svErr='';leaving=false;$('sgrid')._s=gkey();drawSide(recs.find(r=>r.id===sv))});
+$('v-survey').addEventListener('focusin',e=>{if(e.target.dataset.q)e.target.select()});
+$('v-survey').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.q&&!e.isComposing){e.preventDefault();const l=[...document.querySelectorAll('#sgrid input')];(l[l.indexOf(e.target)+1]||document.querySelector('[data-a=svsave]')).focus()}});
+addEventListener('hashchange',route);document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshDate()});
+function start(s){if(s?.D){Object.assign(D,s.D);edit=s.edit;dateTouched=s.dt;year=s.year||year;per=s.per||per;sel=byId[s.sel]?s.sel:'';metric=s.metric||metric;cum=!!s.cum;sv=s.sv||'';if(s.S?.m&&s.sx){S=s.S;delete S.apply;sx=s.sx;dirty=s.dirty||{}}if(s.demo)demo=sample()}
+ formBiz();formNums();formWho(s?.who);drawPeople();drawGoals();drawPrev();if(s?.D){$('f-date').value=s.date;$('f-item').value=s.item||'';if(Array.isArray(s.tm))setT(s.tm.join(':'));$('f-note').value=s.note;if(edit)editUI();if(s.p){s.p.forEach((v,i)=>$('p'+i).value=v);pDirty=true}if(s.g){for(const k in s.g)if($('g-'+k))$('g-'+k).value=s.g[k];gDirty=true}if(s.pv){for(const k in s.pv)if($(k))$(k).value=s.pv[k];vDirty=true}}
+ route();freshDate();draw();
+ Promise.resolve(window.claude?.use?.('db')).then(x=>{db=x||null;if(!db){state='off';return draw()}db.doc('settings/people').onSnapshot(q=>{names=q.exists&&Array.isArray(q.data().names)?q.data().names.map(String):[];drawPeople();if(!$('f-whobox').contains(document.activeElement))formWho()},()=>{});sub()}).catch(()=>{state='off';draw()})}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({D,sv,S,sx,dirty,edit,dt:dateTouched,date:$('f-date').value,tm:[$('f-hh').value,$('f-mi').value],item:$('f-item').value,note:$('f-note').value,who:$('f-who')?.value,year,per,sel,metric,cum,demo:!!demo,pv:vDirty?Object.fromEntries([...document.querySelectorAll('#vbox input')].map(i=>[i.id,i.value])):null,p:pDirty?PI.map(i=>$('p'+i).value):null,g:gDirty?Object.fromEntries(B.map(b=>[b.id,$('g-'+b.id).value])):null}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
